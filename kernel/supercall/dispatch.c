@@ -621,8 +621,13 @@ static int do_lookup_symbols(void __user *arg)
     if (!cmd.count || cmd.count > KSU_LOOKUP_SYMBOLS_MAX)
         return -EINVAL;
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 18, 0)
+    names = kvzalloc(cmd.count * sizeof(*names), GFP_KERNEL);
+    addrs = kvzalloc(cmd.count * sizeof(*addrs), GFP_KERNEL);
+#else
     names = kvcalloc(cmd.count, sizeof(*names), GFP_KERNEL);
     addrs = kvcalloc(cmd.count, sizeof(*addrs), GFP_KERNEL);
+#endif
     if (!names || !addrs) {
         ret = -ENOMEM;
         goto out;
