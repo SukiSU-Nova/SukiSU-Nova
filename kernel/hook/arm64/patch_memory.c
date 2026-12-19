@@ -11,7 +11,9 @@
 #include "linux/gfp.h" // IWYU pragma: keep
 #include "linux/uaccess.h"
 #include "linux/stop_machine.h"
+#include "linux/version.h"
 #include "asm/cacheflush.h"
+#include "asm/sections.h"
 #include "asm-generic/fixmap.h"
 
 // https://github.com/fuqiuluo/ovo/blob/f7da411458e87d32438dc14fce5a3313ed0c967e/ovo/mmuhack.c#L21
@@ -30,6 +32,16 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
     pte_t *pte;
 
     *err = 0;
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+    /*
+     * 4.19 has no pmd_leaf()/pud_leaf(), so the walk below cannot decode the
+     * block mappings used for the kernel image. Image addresses are covered
+     * by kimage_voffset, translate them directly instead.
+     */
+    if (addr >= (unsigned long)_text && addr < (unsigned long)_end)
+        return __pa_symbol(addr);
+#endif
 
     pgd = pgd_offset(mm, addr);
     if (pgd_none(*pgd) || pgd_bad(*pgd))
