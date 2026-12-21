@@ -1,7 +1,7 @@
 package com.sukisu.nova.ui.screen.flash
 
+import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
@@ -41,11 +41,8 @@ import com.sukisu.nova.ui.util.installKpmKernelModule
 import com.sukisu.nova.ui.util.removeKpmKernelModule
 import com.sukisu.nova.ui.util.patchKpmBoot
 import com.sukisu.nova.ui.util.restoreBoot
+import com.sukisu.nova.ui.util.saveLogToDownloads
 import com.sukisu.nova.ui.util.uninstallPermanently
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 enum class FlashingStatus {
@@ -289,6 +286,7 @@ fun FlashEffect(
 }
 
 fun saveLog(
+    context: Context,
     logContent: StringBuilder,
     scope: CoroutineScope,
     fallbackText: String = "",
@@ -301,13 +299,7 @@ fun saveLog(
             }
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val format = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault())
-                    val date = format.format(Date())
-                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                    dir.mkdirs()
-                    val file = File(dir, "SukiSU_Nova_install_log_${date}.log")
-                    file.writeText(content)
-                    file.absolutePath
+                    saveLogToDownloads(context, "SukiSU_Nova_install_log", content)
                 }
             }
             result.fold(
