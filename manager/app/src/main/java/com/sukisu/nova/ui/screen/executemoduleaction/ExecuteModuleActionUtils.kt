@@ -1,6 +1,6 @@
 package com.sukisu.nova.ui.screen.executemoduleaction
 
-import android.os.Environment
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -15,10 +15,7 @@ import kotlinx.coroutines.withContext
 import com.sukisu.nova.R
 import com.sukisu.nova.data.repository.ModuleRepositoryImpl
 import com.sukisu.nova.ui.util.runModuleAction
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.sukisu.nova.ui.util.saveLogToDownloads
 
 @Composable
 fun ExecuteModuleActionEffect(
@@ -97,6 +94,7 @@ fun ExecuteModuleActionEffect(
 }
 
 fun saveLog(
+    context: Context,
     logContent: StringBuilder,
     scope: CoroutineScope,
     fileNamePrefix: String = "SukiSU_Nova_module_action_log",
@@ -110,13 +108,7 @@ fun saveLog(
             }
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val format = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault())
-                    val date = format.format(Date())
-                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                    dir.mkdirs()
-                    val file = File(dir, "${fileNamePrefix}_${date}.log")
-                    file.writeText(content)
-                    file.absolutePath
+                    saveLogToDownloads(context, fileNamePrefix, content)
                 }
             }
             result.fold(

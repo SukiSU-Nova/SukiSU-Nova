@@ -88,7 +88,7 @@ fun ExecuteModuleActionScreen(
     )
     val actions = ExecuteModuleActionScreenActions(
         onBack = dropUnlessResumed { if (backEnabled) exitExecute() },
-        onSaveLog = saveLog(logContent, scope, fallbackText = text) { showMessage(it) },
+        onSaveLog = saveLog(context, logContent, scope, fallbackText = text) { showMessage(it) },
         onClose = exitExecute,
     )
 
