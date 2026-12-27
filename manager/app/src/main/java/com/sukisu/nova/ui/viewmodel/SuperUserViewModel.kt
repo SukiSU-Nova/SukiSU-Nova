@@ -108,16 +108,22 @@ class SuperUserViewModel(
         val apps: List<AppInfo>
             get() = synchronized(appsLock) { cachedAppList?.suApps.orEmpty() }
 
-        // Callers join a scan in flight instead of starting a parallel one. useCache = false
-        // still rescans when none is running, so a fresh screen sees newly installed apps.
+        // Manual refresh must query packages even if the install broadcast was missed.
+        // Wait for any older scan so it cannot overwrite the fresh result.
         suspend fun loadApps(
             useCache: Boolean,
             repo: SuperUserRepository = SuperUserRepositoryImpl(),
+            force: Boolean = false,
         ): Result<AppList> {
             val scan = synchronized(appsLock) {
-                if (useCache) cachedAppList?.let { return Result.success(it) }
-                appListScan?.takeIf { it.isActive } ?: scanScope.async {
-                    repo.getAppList()
+                val previous = appListScan?.takeIf { it.isActive }
+                if (!force) {
+                    if (useCache) cachedAppList?.let { return Result.success(it) }
+                    if (previous != null) return@synchronized previous
+                }
+                scanScope.async {
+                    previous?.join()
+                    repo.getAppList(force = force)
                         .onSuccess { list ->
                             synchronized(appsLock) { cachedAppList = list }
                         }
@@ -391,11 +397,11 @@ class SuperUserViewModel(
         })
     }
 
-    suspend fun fetchAppList() {
+    suspend fun fetchAppList(force: Boolean = false) {
         refreshMutex.withLock {
             _uiState.update { it.copy(isRefreshing = true, error = null) }
 
-            loadApps(useCache = false, repo = repo).onSuccess { list ->
+            loadApps(useCache = false, repo = repo, force = force).onSuccess { list ->
                 val newApps = list.suApps
                 val (cachedGroups, grouped) = withContext(Dispatchers.IO) {
                     val cached = buildCachedGroups(newApps)
@@ -461,7 +467,7 @@ class SuperUserViewModel(
     fun loadAppList(force: Boolean = false, resort: Boolean = true): Job {
         return viewModelScope.launch {
             if (force || _uiState.value.groupedApps.isEmpty()) {
-                fetchAppList()
+                fetchAppList(force = force)
             } else {
                 refreshAppList(resort)
             }
