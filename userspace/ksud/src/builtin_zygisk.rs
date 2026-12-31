@@ -881,7 +881,7 @@ pub fn is_provider_id(module_id: &str) -> bool {
     let id = module_id.to_ascii_lowercase();
     matches!(
         id.as_str(),
-        "zygisksu" | "rezygisk" | "nyazygisk" | "neozygisk" | "yukizygisk" | "yukisu"
+        "zygisksu" | "rezygisk" | "nyazygisk" | "neozygisk" | "yukizygisk" | "yukisu" | "krizygisk"
     )
 }
 
@@ -1063,6 +1063,11 @@ pub fn is_provider_running(module_id: &str) -> bool {
         "yukizygisk" => is_process_running_matching_paths(|name| {
             name.starts_with("zygiskd") || name.contains("yukizygisk")
         }),
+        // KriZygisk runs $MODDIR/bin/kzd64 (daemon) and $MODDIR/bin/kzmon64 (monitor), so
+        // no "zygisk" pattern matches its processes.
+        "krizygisk" => {
+            is_process_running_matching(|name| name.starts_with("kzd") || name.starts_with("kzmon"))
+        }
         _ => is_process_running_matching(|name| {
             name.starts_with("zygiskd")
                 || name.starts_with("zygisk-ptrace")
