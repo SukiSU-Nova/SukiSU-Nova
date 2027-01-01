@@ -64,6 +64,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -232,6 +233,8 @@ class MainActivity : ComponentActivity() {
             val appSettings = uiState.appSettings
             val uiMode = uiState.uiMode
             val darkMode = appSettings.colorMode.isDark || (appSettings.colorMode.isSystem && isSystemInDarkTheme())
+            var appContentReady by rememberSaveable { mutableStateOf(false) }
+            var splashDismissed by rememberSaveable { mutableStateOf(false) }
 
             // Pick up launcher wallpaper changes while the "use system wallpaper" option is on.
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -590,8 +593,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    var appContentReady by remember { mutableStateOf(false) }
-                    var splashDismissed by remember { mutableStateOf(false) }
                     // The preview page runs its own renderer for the candidate file. Mute the app
                     // renderer while it is open so two video soundtracks never play at once.
                     val dynamicPreviewOpen = navigator.current() is Route.DynamicWallpaper
