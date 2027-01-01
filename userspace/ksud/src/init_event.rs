@@ -65,6 +65,8 @@ pub fn on_post_fs_data() -> Result<()> {
         return Ok(());
     }
 
+    crate::module::init_module_dirs();
+
     ksucalls::report_post_fs_data();
 
     if ksucalls::check_kernel_fastbootd() && request_fastbootd_reboot() {
